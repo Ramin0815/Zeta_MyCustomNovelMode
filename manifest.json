@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Zeta Novel Lab",
+  "version": "1.0.18",
+  "description": "Desktop story reader and native composer bridge for Zeta.",
+  "background": {
+    "service_worker": "bridge.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://frame.pingpong.ai/v2/index.html*"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle",
+      "js": [
+        "parser.js",
+        "content.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://zeta-ai.io/ko/rooms/*",
+        "https://zeta-ai.io/*"
+      ],
+      "run_at": "document_idle",
+      "js": [
+        "reader.js"
+      ]
+    }
+  ],
+  "host_permissions": [
+    "https://zeta-ai.io/*",
+    "https://frame.pingpong.ai/v2/index.html*"
+  ],
+  "permissions": [
+    "webNavigation",
+    "scripting"
+  ]
+}
