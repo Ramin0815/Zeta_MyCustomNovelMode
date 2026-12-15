@@ -8,14 +8,7 @@
     Object.assign(host.style, { position: 'fixed', inset: '0', zIndex: '2147483647', pointerEvents: 'none' });
     document.body.append(host);
     const root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>
-:host{font:14px/1.5 system-ui,sans-serif;color:#eee} *{box-sizing:border-box} [hidden]{display:none!important} button,textarea{font:inherit} button{background:#37343d;color:#fff;border:1px solid #625e69;border-radius:6px;padding:8px 13px;cursor:pointer} button:disabled{opacity:.4;cursor:default} .launch{position:absolute;right:24px;top:90px;pointer-events:auto;box-shadow:0 4px 16px #0007} .reader{position:absolute;inset:0;background:#252321;pointer-events:auto;display:flex;flex-direction:column;align-items:center;padding:clamp(12px,2vw,28px);gap:12px;overflow:hidden} .bar,.foot,.composer,.spread{width:min(1360px,100%)} .bar,.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none} .spread{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);flex:1;min-height:0;box-shadow:0 12px 30px #0008} .page{background:#f4ecdb;color:#382e25;padding:clamp(16px,3vw,56px);overflow:auto;min-width:0;font:clamp(15px,1.25vw,21px)/1.85 Georgia,'Batang',serif;overflow-wrap:anywhere} .page:first-child{background:linear-gradient(90deg,#f4ecdb 94%,#d9cbb2);border-right:1px solid #b9a98e} .page p{margin:0 0 .8em;white-space:pre-wrap} .page .narration{color:#625b50;text-indent:1em;font-weight:400;line-height:1.9;margin-bottom:1em} .page .dialogue{color:#211c18;font-weight:700;line-height:1.75;margin:0 0 1em;padding-left:.85em;border-left:2px solid #b6a48a} .page small{color:#783b32;display:block;font-family:system-ui,sans-serif;font-size:.82em;font-weight:750;letter-spacing:.035em;margin:1.1em 0 .55em} .page small:first-child{margin-top:0} .page img{width:100%;height:100%;object-fit:contain} .composer{display:flex;flex-direction:column;gap:6px;flex:none} .entry{display:flex;gap:8px;align-items:stretch} textarea{resize:vertical;min-height:60px;max-height:22vh;flex:1;min-width:0;background:#34312f;border:1px solid #72695e;border-radius:8px;color:#fff;padding:10px} .hint{font-size:12px;color:#c7beb2;overflow-wrap:anywhere} .foot{justify-content:center;flex-wrap:wrap} .spacer{flex:1} .status{min-height:18px} @media(max-width:650px){.reader{padding:8px;gap:6px}.bar{flex-wrap:wrap}.page{padding:10px}.launch{right:8px;top:65px}}
-.reading-area{display:flex;gap:16px;width:min(1660px,100%);flex:1;min-height:0}.reading-area .spread{width:auto;flex:1;min-width:0}.state-panel{width:clamp(210px,21vw,300px);flex:none;background:#34312f;border:1px solid #655a4b;border-radius:8px;padding:18px;overflow:auto;overflow-wrap:anywhere}.state-panel h2{font-size:16px;margin:0 0 14px;color:#f4ecdb}.state-panel dl{margin:0}.state-panel dt{color:#d6b994;font-weight:650;margin-top:12px}.state-panel dd{margin:3px 0 0;white-space:pre-wrap;color:#eee}.state-panel h3{font-size:13px;color:#e7b9ac;border-bottom:1px solid #655a4b;padding-bottom:5px;margin:16px 0 5px}.choices{display:flex;gap:6px;flex-wrap:wrap;max-height:25vh;overflow:auto}.choices button{text-align:left;flex:1 1 220px;white-space:pre-wrap}.choices button.direct{flex:0 1 auto;background:#5b4a38}.choice-label{font-size:13px;color:#e7c9a1} @media(max-width:850px){.reading-area{gap:6px}.state-panel{width:clamp(130px,25vw,200px);padding:10px}.page{padding:12px}}
-.page{line-height:1.55;padding:clamp(16px,2.5vw,44px);min-height:0;overflow:hidden}.page p{margin:0 0 .34em}.page .narration{line-height:1.58;margin:0 0 .36em}.page .dialogue{line-height:1.52;margin:0 0 .36em}.page small{margin:.55em 0 .22em}.page img{display:block;max-height:100%;height:100%;width:100%;object-fit:contain}.measure{position:fixed!important;left:-100000px!important;top:0!important;visibility:hidden!important;pointer-events:none!important;box-shadow:none!important;border-right:none!important}.page.tiny{overflow:auto}
-.page{font-family:"Pretendard","SUIT","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.025em}.page .dialogue{font-weight:650}.page small{font-family:inherit;letter-spacing:0}.bar button,.foot button{border-radius:10px}.snapshot-note{color:#e7c9a1;font-size:13px;max-width:1360px;width:100%;min-height:20px}.snapshot-note[data-phase="failed"]{color:#ffb4a8}.snapshot-note[data-phase="complete"]{color:#bce3b6}.spread{position:relative;perspective:1500px}.turn-cover,.turn-leaf{position:absolute;pointer-events:none}.turn-cover{z-index:1}.turn-leaf{z-index:2;transform-style:preserve-3d}.turn-face{position:absolute;inset:0;backface-visibility:hidden}.turn-face.back{transform:rotateY(180deg)}@media(prefers-reduced-motion:reduce){.page{animation:none!important}}
-.ad-notice{width:min(1360px,100%);flex:none;background:#40382e;border:1px solid #a28a65;border-radius:9px;padding:10px 14px;display:flex;align-items:center;gap:12px;color:#f4e6cf}.ad-notice span{flex:1}
-.answer-tools{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.answer-tools .hint{margin-right:auto}.answer-tools button{padding:4px 10px}.answer-request{position:absolute;inset:0;display:grid;place-items:center;background:#0009;z-index:5}.answer-request>div{width:min(360px,92%);padding:20px;background:#34312f;border:1px solid #72695e;border-radius:12px;display:flex;flex-direction:column;gap:12px}.answer-request input{font:inherit;min-width:0;width:100%;background:#34312f;border:1px solid #72695e;border-radius:8px;color:#fff;padding:10px}.answer-request b,.answer-request .hint{text-align:center}.answer-request .actions button{flex:1}.answer-request .actions{display:flex;justify-content:flex-end;gap:8px}.answer-request .hint{white-space:pre-wrap;max-height:160px;overflow:auto}
-</style><button class="launch" id="launch" hidden>📖 책으로 읽기</button><section class="reader" id="reader" hidden aria-label="소설 읽기 모드"><div class="bar"><b>Zeta Novel Lab · Desktop v1.0.18</b><span class="spacer"></span><button id="snapshotCreate" disabled title="최신 응답의 제타 스냅샷 기능">스냅샷 생성</button><button id="close">채팅으로 돌아가기</button></div><div class="ad-notice" id="adNotice" role="alert" hidden><span>광고 시청이 필요합니다. 원본 채팅에서 광고를 시청한 뒤 책 모드로 돌아와 주세요.</span><button id="adExit">채팅으로 돌아가기</button></div><div class="ad-notice" id="limitNotice" role="alert" hidden><span>웹 일일 대화 한도에 도달했습니다. 매일 오전 9시에 초기화됩니다. 기존 이야기는 계속 읽을 수 있습니다.</span><button id="limitExit">채팅으로 돌아가기</button></div><div class="ad-notice" id="conversationNotice" role="alert" hidden><span id="conversationMessage"></span><button id="conversationExit">채팅으로 돌아가기</button></div><div class="reading-area"><div class="spread"><article class="page" id="left"></article><article class="page" id="right"></article></div><aside class="state-panel" id="statePanel" hidden><h2>현재 이야기 상태</h2><dl id="stateFields"></dl></aside></div><div class="foot"><button id="history" disabled>이전 기록 불러오기</button><button id="prev">‹ 이전</button><span id="num">연결 중</span><button id="next">다음 ›</button><button id="latest">최신</button></div><div class="composer"><div class="answer-tools" id="answerTools" hidden><span id="answerHint" class="hint"></span><button id="answerReport">신고</button><button id="answerEdit">수정</button><button id="answerAI">AI 수정</button><button id="answerPrevious" title="이전 답변 후보" hidden>‹</button><button id="answerNext">↻ 재생성</button></div><div id="choiceArea" hidden><div class="choice-label">다음 행동 선택</div><div class="choices" id="choices"></div></div><div class="entry" id="entry"><textarea id="draft" maxlength="5000" placeholder="다음 이야기 입력 (*지문*, 일반 대사)"></textarea><button id="asterisk" title="선택 영역을 지문으로 표시">*</button><button id="answerCancel" hidden>취소</button><button id="send" disabled>전송</button></div><div class="hint" id="info"></div><div class="hint status" id="status" role="status"></div><div class="snapshot-note" id="snapshotNote" role="status" hidden></div></div><div class="answer-request" id="answerRequest" role="dialog" aria-modal="true" aria-label="AI 수정" hidden><div><b id="answerRequestTitle">어떻게 고쳐드릴까요?</b><span class="hint" id="answerRequestNotice"></span><input type="text" id="answerRequestText" placeholder="원하는 수정 방향을 입력하세요."><div class="actions"><button id="answerRequestCancel">취소</button><button id="answerRequestConfirm">수정 요청</button></div></div></div></section>`;
+    root.innerHTML = NovelReaderTemplate;
     const $ = id => root.getElementById(id);
     let pages = [], page = 0, follow = false, latest = null, busy = false, polling = false, epoch = 0, route = location.pathname;
     let draftScope = route;
@@ -45,7 +38,7 @@
             channel: 'novel-v08',
             action,
             text,
-            choice,
+            choice: action === 'snapshot' ? { piecePurchase: detectPiecePurchase() } : choice,
             run
         });
         if (action !== 'snapshot')
@@ -125,7 +118,6 @@
         $('next').disabled = page + 2 >= pages.length;
         renderAnswerControls();
     }
-    const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
 
     function paginate() {
         const left = $('left'), right = $('right'), w = Math.min(left.clientWidth, right.clientWidth), h = Math.min(left.clientHeight, right.clientHeight);
@@ -136,114 +128,7 @@
             return;
         layoutSignature = sig;
         const anchor = pages[page]?.blocks?.[0] || pages[page]?.anchor;
-        const measure = document.createElement('article');
-        measure.className = 'page measure';
-        Object.assign(measure.style, { width: w + 'px', height: h + 'px', background: 'none' });
-        $('reader').append(measure);
-        const result = [];
-        let blocks = [];
-        const fits = () => measure.scrollHeight <= measure.clientHeight;
-        const flush = () => {
-            if (blocks.length) {
-                result.push({ blocks, anchor: blocks[0] });
-                blocks = [];
-            }
-            measure.replaceChildren();
-        };
-
-        function put(b) {
-            appendBlock(measure, b);
-            if (fits()) {
-                blocks.push(b);
-                return true;
-            }
-            measure.lastChild.remove();
-            if (b.speaker)
-                measure.lastChild.remove();
-            return false;
-        }
-        try {
-            for (const m of story) {
-                if (m.type === 'text')
-                    for (const [bi, raw] of (m.blocks || []).entries()) {
-                        const text = raw.type === 'dialogue' ? '“' + raw.text + '”' : raw.text;
-                        if (!text)
-                            continue;
-                        const chars = Array.from(graphemes.segment(text), x => x.segment);
-                        let offset = 0;
-                        while (offset < chars.length) {
-                            const base = {
-                                type: raw.type,
-                                speaker: offset === 0 ? (raw.speaker || (bi === 0 ? m.speaker : '')) : undefined,
-                                id: m.id,
-                                index: m.index,
-                                bi,
-                                offset
-                            };
-                            const full = { ...base, text: chars.slice(offset).join('') };
-                            if (put(full))
-                                break;
-                            // Prefer keeping a whole paragraph together if it fits on an empty page.
-                            if (blocks.length) {
-                                const saved = blocks;
-                                measure.replaceChildren();
-                                appendBlock(measure, full);
-                                const whole = fits();
-                                measure.replaceChildren();
-                                for (const x of saved)
-                                    appendBlock(measure, x);
-                                if (whole) {
-                                    flush();
-                                    continue;
-                                }
-                            }
-                            let lo = 0, hi = chars.length - offset;
-                            while (lo < hi) {
-                                const mid = Math.ceil((lo + hi) / 2);
-                                const fragment = { ...base, text: chars.slice(offset, offset + mid).join('') };
-                                appendBlock(measure, fragment);
-                                const ok = fits();
-                                measure.lastChild.remove();
-                                if (fragment.speaker)
-                                    measure.lastChild.remove();
-                                if (ok)
-                                    lo = mid;
-                                else
-                                    hi = mid - 1;
-                            }
-                            if (!lo) {
-                                if (blocks.length) {
-                                    flush();
-                                    continue;
-                                }
-                                // Very small viewport: preserve content with scroll fallback.
-                                result.push({ blocks: [full], anchor: base, tiny: true });
-                                break;
-                            }
-                            // Prefer a whitespace boundary without wasting much of the fitted line range.
-                            let cut = lo;
-                            for (let k = lo; k > Math.max(0, lo - 16); k--) {
-                                if (/\s/.test(chars[offset + k - 1])) {
-                                    cut = k;
-                                    break;
-                                }
-                            }
-                            put({ ...base, text: chars.slice(offset, offset + cut).join('') });
-                            offset += cut;
-                            flush();
-                        }
-                    }
-                const images = m.type === 'image' ? (m.images?.length ? m.images : [m]) : (m.images || []);
-                for (const [mi, image] of images.entries()) {
-                    flush();
-                    result.push({ image, anchor: { id: m.id, index: m.index, bi: -1, offset: mi } });
-                }
-            }
-            flush();
-        }
-        finally {
-            measure.remove();
-        }
+        const result = NovelPagination.build(story, w, h, $('reader'), appendBlock);
         pages = result;
         if (follow)
             page = maxPage();
@@ -338,38 +223,16 @@
         }
     }
 
-    function detectDailyLimit() {
-        const normalize = t => (t || '').replace(/\s+/g, ' ').trim();
-        const visible = e => e.getClientRects().length > 0 && !e.closest('[hidden],[aria-hidden="true"]') && getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).opacity !== '0';
-        return [...document.querySelectorAll('h2')].some(h => normalize(h.textContent) === '아쉽지만 오늘은 여기까지!' && visible(h) && [...h.parentElement.querySelectorAll('p')].some(p => visible(p) && normalize(p.textContent).includes('웹 일일 한도는 매일 오전 9시에 초기화돼요.')));
-    }
+    const { detectAd, detectDailyLimit, detectReaderPiecePurchase: detectPiecePurchase } = ZetaDetector;
+    const restrictions = { ad: false, limit: false, cooldown: false, response: null, piece: false };
 
-    function detectAd() {
-        // The actual Zeta pre-ad upsell sheet; ordinary top banners do not block play.
-        for (const pane of document.querySelectorAll('[data-sentry-component="PassAdNudgeBottomSheetFixedPane"]')) {
-            const button = [...pane.querySelectorAll('button')].find(b => b.textContent.trim() === '그냥 계속 광고 볼게요');
-            if (button && button.getClientRects().length && !button.closest('[hidden],[aria-hidden="true"]') && getComputedStyle(button).visibility !== 'hidden' && getComputedStyle(pane).opacity !== '0')
-                return true;
-        }
-        const selector = '[role="dialog"],[role="alertdialog"],dialog[open],[aria-modal="true"],[data-testid*="rewarded-ad" i],[data-testid*="advertisement" i],[data-testid*="ad-modal" i],[data-testid*="ad-overlay" i],[data-testid*="ad-dialog" i],[role="alert"],[data-sonner-toast]';
-        for (const e of document.querySelectorAll(selector)) {
-            if (!e.getClientRects().length || e.closest('[hidden],[aria-hidden="true"]') || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).opacity === '0')
-                continue;
-            const text = (e.innerText || e.textContent || '').trim().slice(0, 1200), label = e.getAttribute('aria-label') || '', test = e.getAttribute('data-testid') || '';
-            if (/rewarded-ad|advertisement|ad-modal|ad-overlay|ad-dialog/i.test(test) || /광고\s*(시청|보기|보고|재생|가\s*끝|를\s*시청|를\s*보)|(?:watch|view|play)\s+(?:an?\s+|the\s+)?(?:rewarded\s+)?ad\b|advertisement|rewarded ad/i.test(text + ' ' + label))
-                return true;
-        }
-        for (const e of document.querySelectorAll('iframe[title],iframe[aria-label]')) {
-            if (e.closest('[data-sentry-component="GoogleAdBanner"]'))
-                continue;
-            const label = (e.title || '') + ' ' + (e.getAttribute('aria-label') || '');
-            const r = e.getBoundingClientRect();
-            if (r.width >= 200 && r.height >= 150 && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden],[aria-hidden="true"]') && /광고|advertisement|rewarded ad/i.test(label))
-                return true;
-        }
-        return false;
+    function resetRestrictions() {
+        restrictions.ad = false;
+        restrictions.piece = false;
+        restrictions.limit = false;
+        restrictions.cooldown = false;
+        restrictions.response = null;
     }
-    let frameAd = false, frameLimit = false, frameCooldown = false, frameResponse = null;
     let submittedDraft = null, restoredDraft = null;
     // Reader preview survives incomplete snapshots until the native user row is confirmed.
     let sendPreview = null, previewRun = null, sendRevision = 0;
@@ -419,34 +282,35 @@
         // A successful fetch alone does not acknowledge a submitted message.
         return [...messages, sendPreview].sort((a, b) => a.index - b.index);
     }
-    const conversationBlocked = () => frameCooldown || (frameResponse === 'failed' || frameResponse === 'unconfirmed');
+    const conversationBlocked = () => restrictions.cooldown || (restrictions.response === 'failed' || restrictions.response === 'unconfirmed');
 
     function updateConversation(s) {
         if (typeof s?.cooldown === 'boolean')
-            frameCooldown = s.cooldown;
+            restrictions.cooldown = s.cooldown;
         if (s && Object.hasOwn(s, 'responseState')) {
-            frameResponse = s.responseState;
+            restrictions.response = s.responseState;
             // Only remove a draft that we restored ourselves and that has not been edited.
-            if (frameResponse === 'failed' && submittedDraft !== null) {
+            if (restrictions.response === 'failed' && submittedDraft !== null) {
                 if (!$('draft').value) {
                     $('draft').value = submittedDraft;
                     restoredDraft = submittedDraft;
                 }
                 submittedDraft = null;
             }
-            else if (frameResponse === null) {
+            else if (restrictions.response === null) {
                 if (restoredDraft !== null && $('draft').value === restoredDraft)
                     $('draft').value = '';
                 restoredDraft = null;
                 submittedDraft = null;
             }
-            else if (frameResponse === 'unconfirmed')
+            else if (restrictions.response === 'unconfirmed')
                 submittedDraft = null;
         }
     }
-    const limitBlocked = () => detectDailyLimit() || frameLimit;
-    const playBlocked = () => adBlocked() || limitBlocked() || conversationBlocked() || frameResponse === 'waiting';
-    const adBlocked = () => detectAd() || frameAd;
+    const limitBlocked = () => detectDailyLimit() || restrictions.limit;
+    const pieceBlocked = () => detectPiecePurchase() || restrictions.piece;
+    const playBlocked = () => pieceBlocked() || adBlocked() || limitBlocked() || conversationBlocked() || restrictions.response === 'waiting';
+    const adBlocked = () => detectAd() || restrictions.ad;
 
     function renderChoices() {
         const c = latest?.choices, active = !!c?.recognized && !latest?.ready;
@@ -482,6 +346,27 @@
         }
     }
 
+    // A user operation owns the busy flag until its original request settles.
+    // Never retry a native action automatically; old-session results are ignored.
+    async function executeRequest(token, operation, onResult, onError, clearLatest = false) {
+        try {
+            const result = await operation();
+            if (token === epoch)
+                onResult(result);
+        }
+        catch (error) {
+            if (token === epoch)
+                onError(error);
+        }
+        finally {
+            busy = false;
+            if (clearLatest)
+                latest = null;
+            controls();
+            poll();
+        }
+    }
+
     async function runChoice(action, choice) {
         if (busy || initialCollection || playBlocked() || answerLocked())
             return;
@@ -494,15 +379,12 @@
         }
         controls();
         status(action === 'choose' ? '제타 선택지 실행 중' : '직접 입력 전환 중');
-        try {
-            const r = await request(action, undefined, choice);
-            if (token !== epoch)
-                return;
+        await executeRequest(token, () => request(action, undefined, choice), r => {
             updateConversation(r);
             if (r?.dailyLimit)
-                frameLimit = true;
+                restrictions.limit = true;
             if (r?.adRequired)
-                frameAd = true;
+                restrictions.ad = true;
             if (r?.ok) {
                 status(action === 'choose' ? '선택지 버튼 실행됨 · 제타 응답 반영 대기' : '직접 입력 전환 요청됨');
             }
@@ -511,20 +393,11 @@
                     clearSendPreview();
                 status(r?.error || '선택지 실행 실패');
             }
-        }
-        catch (e) {
-            if (token === epoch) {
-                if (action === 'choose')
-                    clearSendPreview();
-                status('실행 결과 확인 불가: ' + e.message + ' (자동 재시도 없음)');
-            }
-        }
-        finally {
-            busy = false;
-            latest = null;
-            controls();
-            poll();
-        }
+        }, e => {
+            if (action === 'choose')
+                clearSendPreview();
+            status('실행 결과 확인 불가: ' + e.message + ' (자동 재시도 없음)');
+        }, true);
     }
     let answerEdit = null;
     const answerLocked = () => !!answerEdit || !!latest?.answerJob || !!latest?.answerForm;
@@ -591,15 +464,14 @@
         follow = true;
         controls();
         status('제타 답변 기능 실행 중');
-        try {
-            const r = await request('answerAction', undefined, { kind, revision: c.revision, id: c.id });
-            if (token !== epoch)
-                return;
+        await executeRequest(token, () => request('answerAction', undefined, { kind, revision: c.revision, id: c.id }), r => {
             updateConversation(r);
             if (r?.dailyLimit)
-                frameLimit = true;
+                restrictions.limit = true;
             if (r?.adRequired)
-                frameAd = true;
+                restrictions.ad = true;
+            if (applyPieceFailure(r))
+                return;
             if (r?.native) {
                 close();
                 return;
@@ -627,17 +499,9 @@
             }
             else
                 status('제타 답변 변경 요청 전달 완료');
-        }
-        catch (e) {
-            if (token === epoch)
-                status('답변 기능 실행 결과 확인 불가 · 원본 채팅에서 확인하세요 (자동 재시도 없음)');
-        }
-        finally {
-            busy = false;
-            latest = null;
-            controls();
-            poll();
-        }
+        }, () => {
+            status('답변 기능 실행 결과 확인 불가 · 원본 채팅에서 확인하세요 (자동 재시도 없음)');
+        }, true);
     }
 
     async function submitAnswerEdit(cancel = false) {
@@ -651,9 +515,8 @@
         sendRevision++;
         busy = true;
         controls();
-        try {
-            const r = await request(cancel ? 'answerCancel' : 'answerSubmit', text, { token: f.token });
-            if (token !== epoch)
+        await executeRequest(token, () => request(cancel ? 'answerCancel' : 'answerSubmit', text, { token: f.token }), r => {
+            if (applyPieceFailure(r))
                 return;
             if (r?.native) {
                 close();
@@ -665,17 +528,9 @@
             }
             leaveAnswerEdit();
             status(cancel ? '답변 수정 취소' : '제타 답변 수정 요청 전달 완료');
-        }
-        catch (e) {
-            if (token === epoch)
-                status('수정 결과 확인 불가 · 원본 채팅에서 확인하세요 (자동 재시도 없음)');
-        }
-        finally {
-            busy = false;
-            latest = null;
-            controls();
-            poll();
-        }
+        }, () => {
+            status('수정 결과 확인 불가 · 원본 채팅에서 확인하세요 (자동 재시도 없음)');
+        }, true);
     }
     for (const [kind, id] of Object.entries({
         report: 'answerReport',
@@ -690,12 +545,25 @@
     $('answerRequestConfirm').onclick = () => submitAnswerEdit();
     $('answerRequestText').oninput = controls;
 
+    function applyPieceFailure(s) {
+        if (typeof s?.pieceRequired === 'boolean')
+            restrictions.piece = s.pieceRequired;
+        if (!pieceBlocked())
+            return false;
+        if (snapshotUI && ['generating', 'unconfirmed'].includes(snapshotUI.phase))
+            snapshotUI = { phase: 'failed', message: '피스 충전 창이 열려 스냅샷 요청을 완료하지 못했습니다.' };
+        leaveAnswerEdit();
+        status('피스 충전 창이 열렸습니다. 원본 채팅에서 확인해 주세요.');
+        return true;
+    }
+
     function controls() {
-        const limited = limitBlocked(), blocked = playBlocked();
-        $('limitNotice').hidden = !limited;
-        $('adNotice').hidden = limited || !adBlocked();
-        $('conversationNotice').hidden = limited || adBlocked() || !conversationBlocked();
-        $('conversationMessage').textContent = frameCooldown ? '대화가 일시적으로 제한되었습니다. 원본 채팅에서 확인해 주세요.' : frameResponse === 'unconfirmed' ? 'AI 응답 상태를 확인할 수 없습니다. 원본 채팅에서 확인해 주세요.' : 'AI 답변이 생성되지 않았습니다. 원본 채팅에서 대화 상태를 확인해 주세요.';
+        const limited = limitBlocked(), blocked = playBlocked(), piece = pieceBlocked();
+        $('pieceNotice').hidden = !piece;
+        $('limitNotice').hidden = piece || !limited;
+        $('adNotice').hidden = piece || limited || !adBlocked();
+        $('conversationNotice').hidden = piece || limited || adBlocked() || !conversationBlocked();
+        $('conversationMessage').textContent = restrictions.cooldown ? '대화가 일시적으로 제한되었습니다. 원본 채팅에서 확인해 주세요.' : restrictions.response === 'unconfirmed' ? 'AI 응답 상태를 확인할 수 없습니다. 원본 채팅에서 확인해 주세요.' : 'AI 답변이 생성되지 않았습니다. 원본 채팅에서 대화 상태를 확인해 주세요.';
         renderState();
         renderChoices();
         const job = snapshotUI;
@@ -703,7 +571,7 @@
         note.hidden = !job;
         note.dataset.phase = job?.phase || '';
         note.textContent = job?.message || '';
-        $('history').disabled = adBlocked() || busy || !latest?.ok || !!latest?.historyComplete || job?.phase === 'generating';
+        $('history').disabled = piece || adBlocked() || busy || !latest?.ok || !!latest?.historyComplete || job?.phase === 'generating';
         $('history').textContent = latest?.historyComplete ? '전체 기록 수집됨' : '이전 기록 불러오기';
         $('snapshotCreate').textContent = latest?.snapshotControl?.failed ? '스냅샷 생성 실패' : latest?.snapshotControl?.cost ? '스냅샷 생성 (' + latest.snapshotControl.cost + ')' : '스냅샷 생성';
         $('snapshotCreate').disabled = !!latest?.snapshotControl?.failed || blocked || busy || initialCollection || !latest?.snapshotControl?.enabled || job?.phase === 'generating' || (job?.phase === 'unconfirmed' && (job.index == null || job.index === latest?.snapshotControl?.index));
@@ -712,17 +580,18 @@
         const conflict = !!latest?.draft && latest.draft !== text;
         $('send').disabled = blocked || busy || initialCollection || !latest?.ready || latest.pending || conflict || !text.trim() || text.length > (latest?.maxLength || 5000);
         $('draft').maxLength = latest?.maxLength || 5000;
-        $('info').textContent = `${innerWidth}×${innerHeight} · iframe ${latest?.width ?? '–'}×${latest?.height ?? '–'} · 본문 ${pages.length}개 · ${limited ? '일일 대화 한도 도달' : frameCooldown ? '일시적 대화 제한' : frameResponse === 'unconfirmed' ? 'AI 응답 확인 불가 · 채팅 확인 필요' : frameResponse === 'failed' ? 'AI 답변 미생성 · 채팅 확인 필요' : frameResponse === 'waiting' ? 'AI 답변 확인 중' : busy ? '작업 중' : latest?.choices?.recognized && !latest?.ready ? '선택지 모드' : latest?.pending ? 'AI 응답 진행 중' : conflict ? '기존 채팅 초안과 다름 (채팅에서 확인)' : latest?.ready ? '직접 입력 가능' : '제타 입력창 대기 중'}`;
+        $('info').textContent = `${limited ? '일일 대화 한도 도달' : restrictions.cooldown ? '일시적 대화 제한' : restrictions.response === 'unconfirmed' ? 'AI 응답 확인 불가 · 채팅 확인 필요' : restrictions.response === 'failed' ? 'AI 답변 미생성 · 채팅 확인 필요' : restrictions.response === 'waiting' ? 'AI 답변 확인 중' : busy ? '작업 중' : latest?.choices?.recognized && !latest?.ready ? '선택지 모드' : latest?.pending ? 'AI 응답 진행 중' : conflict ? '기존 채팅 초안과 다름 (채팅에서 확인)' : latest?.ready ? '직접 입력 가능' : '제타 입력창 대기 중'}`;
         renderAnswerControls();
     }
 
     function accept(s) {
         updateConversation(s);
         if (typeof s?.dailyLimit === 'boolean')
-            frameLimit = s.dailyLimit;
+            restrictions.limit = s.dailyLimit;
         if (typeof s?.adRequired === 'boolean')
-            frameAd = s.adRequired;
+            restrictions.ad = s.adRequired;
         if (!s?.ok) {
+            applyPieceFailure(s);
             latest = null;
             controls();
             status(s?.error || '채팅 프레임 연결 중');
@@ -732,7 +601,8 @@
             status('채팅 프레임 연결됨');
         latest = s;
         snapshotUI = s.snapshotJob || null;
-        const next = reconcilePreview(s.messages.filter(m => m.type === 'text' || m.type === 'image'), frameResponse);
+        applyPieceFailure(s);
+        const next = reconcilePreview(s.messages.filter(m => m.type === 'text' || m.type === 'image'), restrictions.response);
         const signature = JSON.stringify(next);
         if (signature !== storySignature) {
             story = next;
@@ -772,6 +642,9 @@
     }
 
     function close() {
+        // Synchronize a parent-only purchase sheet even if the user exits before the next poll.
+        if (!$('reader').hidden && detectPiecePurchase())
+            request('snapshot').catch(() => {});
         leaveAnswerEdit();
         cancelPageTurn();
         epoch++;
@@ -788,10 +661,7 @@
         restoredDraft = null;
         readStatusSetting();
         initialCollection = true;
-        frameAd = false;
-        frameLimit = false;
-        frameCooldown = false;
-        frameResponse = null;
+        resetRestrictions();
         snapshotUI = null;
         pages = [];
         story = [];
@@ -800,7 +670,7 @@
         page = 0;
         follow = true;
         latest = null;
-        render(true, true);
+        render(true);
         status('채팅 프레임 연결 중');
         $('reader').hidden = false;
         status('채팅 프레임 연결 요청 중');
@@ -811,6 +681,7 @@
     $('adExit').onclick = close;
     $('limitExit').onclick = close;
     $('conversationExit').onclick = close;
+    $('pieceExit').onclick = close;
     // One physical leaf: old turning page on the front, new opposite page on the back.
     function clonePage(src) {
         const copy = src.cloneNode(true), style = getComputedStyle(src);
@@ -878,7 +749,7 @@
     $('latest').onclick = () => {
         follow = true;
         page = Math.max(0, Math.floor((pages.length - 1) / 2) * 2);
-        render(true, true);
+        render(true);
         poll();
     };
     $('snapshotCreate').onclick = async () => {
@@ -893,19 +764,18 @@
         snapshotUI = { phase: 'generating', message: '스냅샷 생성 중…' };
         controls();
         status('제타 스냅샷 생성 요청 중');
-        try {
-            const r = await request('createSnapshot', undefined, target);
-            if (token !== epoch)
-                return;
+        await executeRequest(token, () => request('createSnapshot', undefined, target), r => {
             updateConversation(r);
             if (r?.dailyLimit) {
-                frameLimit = true;
+                restrictions.limit = true;
                 controls();
             }
             if (r?.adRequired) {
-                frameAd = true;
+                restrictions.ad = true;
                 controls();
             }
+            if (applyPieceFailure(r))
+                return;
             if (r?.ok) {
                 follow = true;
                 snapshotUI = r.snapshotJob || snapshotUI;
@@ -917,19 +787,10 @@
                 snapshotUI = { phase: 'failed', message: r?.error || '스냅샷 생성 요청 실패' };
                 status(snapshotUI.message);
             }
-        }
-        catch (e) {
-            if (token === epoch) {
-                snapshotUI = { phase: 'unconfirmed', message: '스냅샷 실행 결과 확인 불가 · 채팅에서 확인하세요 (자동 재시도 없음)' };
-                status(snapshotUI.message);
-            }
-        }
-        finally {
-            busy = false;
-            latest = null;
-            controls();
-            poll();
-        }
+        }, () => {
+            snapshotUI = { phase: 'unconfirmed', message: '스냅샷 실행 결과 확인 불가 · 채팅에서 확인하세요 (자동 재시도 없음)' };
+            status(snapshotUI.message);
+        }, true);
     };
     let composing = false;
     $('draft').addEventListener('compositionstart', () => {
@@ -996,15 +857,12 @@
         latest = null;
         controls();
         status('제타 입력창에 전달 중');
-        try {
-            const r = await request('send', text);
-            if (token !== epoch)
-                return;
+        await executeRequest(token, () => request('send', text), r => {
             updateConversation(r);
             if (r?.dailyLimit)
-                frameLimit = true;
+                restrictions.limit = true;
             if (r?.adRequired)
-                frameAd = true;
+                restrictions.ad = true;
             if (r?.ok && r.dispatched) {
                 if ($('draft').value === text)
                     $('draft').value = '';
@@ -1015,18 +873,10 @@
                 clearSendPreview();
                 status(r?.error || '전송 실패');
             }
-        }
-        catch (e) {
-            if (token === epoch) {
-                clearSendPreview();
-                status('전송 결과 확인 불가: ' + e.message + ' (자동 재전송 없음)');
-            }
-        }
-        finally {
-            busy = false;
-            controls();
-            poll();
-        }
+        }, e => {
+            clearSendPreview();
+            status('전송 결과 확인 불가: ' + e.message + ' (자동 재전송 없음)');
+        });
     };
 
     async function collectInitial(token) {
@@ -1035,22 +885,12 @@
         busy = true;
         controls();
         status('책을 준비하는 중 · 과거 기록 자동 수집');
-        try {
-            const s = await request('collect');
-            if (token === epoch) {
-                accept(s);
-                status(s?.ok ? (s.historyComplete ? '전체 기록 수집 완료' : '기록 일부 수집 완료 · 필요하면 다시 불러오세요') : (s?.error || '수집 실패') + ' · 책을 다시 열어 재시도');
-            }
-        }
-        catch (e) {
-            if (token === epoch)
-                status(e.message);
-        }
-        finally {
-            busy = false;
-            controls();
-            poll();
-        }
+        await executeRequest(token, () => request('collect'), s => {
+            accept(s);
+            status(s?.ok ? (s.historyComplete ? '전체 기록 수집 완료' : '기록 일부 수집 완료 · 필요하면 다시 불러오세요') : (s?.error || '수집 실패') + ' · 책을 다시 열어 재시도');
+        }, e => {
+            status(e.message);
+        });
     }
     root.addEventListener('keydown', e => {
         if ($('reader').hidden)
@@ -1085,8 +925,12 @@
         if (room()) {
             if (!$('reader').hidden) {
                 const shown = !$('adNotice').hidden;
-                if (shown !== (adBlocked() && !limitBlocked()) || (!$('limitNotice').hidden) !== limitBlocked())
+                const piece = pieceBlocked();
+                if ((!$('pieceNotice').hidden) !== piece || shown !== (!piece && adBlocked() && !limitBlocked()) || (!$('limitNotice').hidden) !== (!piece && limitBlocked())) {
+                    if (piece)
+                        applyPieceFailure();
                     controls();
+                }
             }
             poll();
         }

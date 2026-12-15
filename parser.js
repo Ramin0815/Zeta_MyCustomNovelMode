@@ -30,7 +30,7 @@ globalThis.NovelParser ??= (() => {
             const marked = /snapshot|plot-intro-image|generated-image|scene-image/i.test(u.pathname);
             const w = img.naturalWidth || Number(img.getAttribute('width')) || img.width;
             const h = img.naturalHeight || Number(img.getAttribute('height')) || img.height;
-            // Unknown large images are diagnostics only, unless within an explicitly marked story-media element.
+            // Ignore images without an explicit story-media marker.
             if (!explicit && !marked)
                 return [];
             return [{ type: 'image', src: u.href, width: w, height: h }];

@@ -39,31 +39,31 @@ function deadline(p, ms, label) {
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (!msg || msg.channel !== 'novel-v08')
         return;
-    const fail = (error, stage) => reply({ ok: false, error, stage });
+    const fail = error => reply({ ok: false, error });
     if (sender.id !== chrome.runtime.id || !sender.tab) {
-        fail('확장 프로그램 발신자 확인 실패', 'sender');
+        fail('확장 프로그램 발신자 확인 실패');
         return;
     }
     const tab = sender.tab.id;
     if (msg.action === 'register') {
         if (sender.frameId === 0 || !sceneURL(sender.url) || !validRun(msg.run)) {
-            fail('채팅 프레임 등록 조건 불일치', 'register');
+            fail('채팅 프레임 등록 조건 불일치');
             return;
         }
         if (sender.tab.url && !origin(sender.tab.url, 'https://zeta-ai.io')) {
-            fail('부모 사이트 확인 실패', 'register');
+            fail('부모 사이트 확인 실패');
             return;
         }
         scenes.set(key(tab, msg.run), { frameId: sender.frameId, documentId: sender.documentId });
-        reply({ ok: true, stage: 'registered' });
+        reply({ ok: true });
         return;
     }
     if (sender.frameId !== 0 || !(origin(sender.url, 'https://zeta-ai.io') || sender.origin === 'https://zeta-ai.io') || !actions.includes(msg.action)) {
-        fail('부모 페이지 발신자 확인 실패', 'sender');
+        fail('부모 페이지 발신자 확인 실패');
         return;
     }
     if (!validRun(msg.run)) {
-        fail('채팅 프레임 주소 준비 중', 'run');
+        fail('채팅 프레임 주소 준비 중');
         return;
     }
     const k = key(tab, msg.run);
@@ -106,7 +106,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         if (matching.length === 1) {
             const f = matching[0], scene = { frameId: f.frameId, documentId: f.documentId };
             const target = f.documentId ? { tabId: tab, documentIds: [f.documentId] } : { tabId: tab, frameIds: [f.frameId] };
-            await deadline(chrome.scripting.executeScript({ target, files: ['parser.js', 'content.js'] }), 2000, '채팅 스크립트 주입');
+            await deadline(chrome.scripting.executeScript({ target, files: ['zeta-detector.js', 'parser.js', 'zeta-adapter.js', 'content.js'] }), 2000, '채팅 스크립트 주입');
             if (await identify(scene)) {
                 scenes.set(k, scene);
                 return scene;
@@ -127,14 +127,14 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
             const r = await (msg.action === 'snapshot' ? deadline(deliver(scene, msg.action), 2500, '채팅 데이터 조회') : deliver(scene, msg.action));
             if (!r)
                 throw Error('채팅 프레임 응답 없음');
-            return { ...r, stage: r.ok ? 'connected' : 'scene' };
+            return r;
         }
         catch (e) {
             if (scenes.get(k) === scene)
                 scenes.delete(k);
             throw e;
         }
-    })().then(reply, e => fail(e.message || '채팅 프레임 연결 실패', 'bridge'));
+    })().then(reply, e => fail(e.message || '채팅 프레임 연결 실패'));
     return true;
 });
 chrome.tabs.onRemoved.addListener(id => {

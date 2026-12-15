@@ -20,29 +20,37 @@
         start();
 
     function start() {
-        // Runtime state only; no diagnostic overlay or transcript logging.
+        // Runtime state only; no persistent transcript storage.
         let currentStatus = [], statusIndex = -1;
         const cache = new Map();
         let collecting = false, historyComplete = false, scope = location.href;
         let replyWatch = null;
-        const box = () => document.querySelector('textarea[name="message"]');
-        const send = () => document.querySelector('[data-testid="chat-send-button"]');
-        const log = () => document.querySelector(NovelParser.logSelector);
+        const {
+            box, send, log, visible, enabled, controlText,
+            composerReady, choiceControls, snapshotFailure, snapshotControl,
+            snapshotNotices, answerLabels, nativeDialogs, nativeInputs,
+            inputText, inputMax, findAnswerForm, formLive, detectCooldown, activeSlide
+        } = ZetaAdapter;
+        const latestAnswer = () => ZetaAdapter.latestAnswer(collecting, index => [...cache.values()].some(m => m.index > index));
+
+        // Session reset and operation cleanup retain independent reply, snapshot and edit states.
+        function resetConversationScope() {
+            cache.clear();
+            historyComplete = false;
+            scope = location.href;
+            currentStatus = [];
+            statusIndex = -1;
+            snapshotWork.job = null;
+            snapshotWork.dispatched = -1;
+            replyWatch = null;
+            answerWork.target = null;
+            answerWork.form = null;
+            answerWork.job = null;
+        }
 
         function scan() {
-            if (scope !== location.href) {
-                cache.clear();
-                historyComplete = false;
-                scope = location.href;
-                currentStatus = [];
-                statusIndex = -1;
-                snapshotJob = null;
-                snapshotDispatched = -1;
-                replyWatch = null;
-                answerTarget = null;
-                answerForm = null;
-                answerJob = null;
-            }
+            if (scope !== location.href)
+                resetConversationScope();
             const data = NovelParser.snapshot();
             // A provisional row is not durable history. Remove vanished provisional rows
             // only at the live edge, not while virtualized history is being collected.
@@ -66,7 +74,7 @@
                         cache.delete(id);
                 }
                 // A replacement of the last answer can receive a new durable key.
-                if (((answerJob && m.index === answerJob.index) || m.id === latestEditable) && m.type === 'text' && !m.isUser) {
+                if (((answerWork.job && m.index === answerWork.job.index) || m.id === latestEditable) && m.type === 'text' && !m.isUser) {
                     for (const [id, old] of cache)
                         if (old.index === m.index && id !== m.id)
                             cache.delete(id);
@@ -76,6 +84,8 @@
             }
             return data;
         }
+        const { detectAd, detectDailyLimit } = ZetaDetector;
+        const detectPiecePurchase = () => ZetaDetector.detectPiecePurchase(visible);
         const sleep = ms => new Promise(r => setTimeout(r, ms));
 
         async function collectAll() {
@@ -138,42 +148,7 @@
         // The parent reader requests snapshots through the extension service worker.
         const register = () => chrome.runtime.sendMessage({ channel: 'novel-v08', action: 'register', run: sceneRun() });
         let sending = false;
-        // A local-reply can remain in the DOM after generation. Native composer
-        // availability, not the presence of a provisional row, gates new turns.
-        function composerReady() {
-            const el = box(), button = send();
-            return !!el && el.isConnected && !el.disabled && !el.readOnly &&
-                !!button && button.isConnected;
-        }
-        // Only native controls inside the composer dock; never send guessed text.
-        const dock = () => document.querySelector('[data-testid="chat-bottom-dock"]');
-        const visible = e => !!e && e.isConnected && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden],[aria-hidden="true"]');
-        const enabled = e => visible(e) && !e.disabled && e.getAttribute('aria-disabled') !== 'true';
-        const controlText = e => (e.innerText || e.textContent || '').trim();
-        const directPattern = /^(직접\s*(입력|작성)(하기)?|직접\s*답변(하기)?|type (a |your )?(reply|message)|write (a |your )?(reply|message)|custom (reply|input))$/i;
 
-        function choiceControls() {
-            const area = dock();
-            if (!area)
-                return { direct: null, options: [], recognized: false };
-            const buttons = [...area.querySelectorAll('button,[role="button"]')].filter(visible);
-            const direct = buttons.find(e => directPattern.test(controlText(e)) || directPattern.test(e.getAttribute('aria-label') || '')) || null;
-            const candidates = buttons.filter(e => e !== direct && controlText(e) && !e.matches('[data-testid="chat-send-button"], [aria-label="Suggested replies"], [aria-label="Insert asterisk"]') && !/^(무료|닫기|취소|다시 생성|재생성|더 보기|새로고침|전송|추천|close|cancel|retry|send|regenerate)$/i.test(controlText(e)));
-            // Explicit option metadata or siblings in the direct-input choice group.
-            const marked = candidates.filter(e => e.closest('[data-testid*="choice" i],[data-testid*="option" i],[data-testid*="suggested-repl" i],[role="listbox"], [role="radiogroup"]'));
-            let siblings = [];
-            if (direct && !composerReady()) {
-                let group = direct.parentElement;
-                while (group && group !== area) {
-                    siblings = candidates.filter(e => group.contains(e));
-                    if (siblings.length)
-                        break;
-                    group = group.parentElement;
-                }
-            }
-            const options = (marked.length ? marked : siblings).filter(e => controlText(e).length <= 5000);
-            return { direct, options, recognized: !!direct || marked.length > 0 };
-        }
         let optionState = null, optionRevision = 0, previousOptions = [], dispatchedRevision = -1;
 
         function choicesSnapshot() {
@@ -218,70 +193,47 @@
         }
         // Only an explicitly labelled native generation action, on the latest response or composer.
         // Unknown/ambiguous controls are never clicked. No paid-dialog confirmation is automated.
-        function snapshotFailure(row) {
-            return row ? [...row.querySelectorAll('button[disabled]')].find(b => visible(b) && controlText(b).replace(/\s/g, '') === '생성실패' && [...b.querySelectorAll('span')].some(e => e.childElementCount === 0 && e.textContent.replace(/\s/g, '') === '생성실패')) || null : null;
-        }
 
-        function snapshotControl() {
-            const rows = [...(log()?.querySelectorAll(NovelParser.rowSelector) || [])].sort((a, b) => Number(b.dataset.index) - Number(a.dataset.index));
-            const row = rows[0];
-            if (!row || Math.abs(log().scrollTop) > 3)
-                return { node: null, index: null };
-            const failed = !!snapshotFailure(row);
-            // Verified native snapshot button: separate label and price spans.
-            const nativeSnapshot = e => [...e.querySelectorAll('span')].some(x => x.childElementCount === 0 && x.textContent.trim() === '스냅샷') && [...e.querySelectorAll('span')].some(x => x.childElementCount === 0 && /^\d[\d,]*\s*피스$/.test(x.textContent.trim()));
-            const nodes = [...new Set([row, dock()].filter(Boolean).flatMap(e => [...e.querySelectorAll('button')]))].filter(e => visible(e) && nativeSnapshot(e));
-            const node = nodes.length === 1 ? nodes[0] : null;
-            const cost = node ? [...node.querySelectorAll('span')].map(x => x.textContent.trim()).find(x => /^\d[\d,]*\s*피스$/.test(x)) || null : null;
-            return {
-                node,
-                index: Number(row.dataset.index),
-                id: row.dataset.key,
-                cost,
-                failed
-            };
-        }
-        let snapshotTarget = null, snapshotRevision = 0, snapshotDispatched = -1, snapshotJob = null;
-        const snapshotNotices = () => [...document.querySelectorAll('[role="alert"],[role="status"],[role="dialog"],[role="alertdialog"],[data-sonner-toast],[data-testid*="toast" i]')].filter(visible).map(e => controlText(e).slice(0, 240)).filter(Boolean);
+        const snapshotWork = { target: null, revision: 0, dispatched: -1, job: null };
         const mediaKeys = m => (m?.images || (m?.type === 'image' ? [m] : [])).map(x => x.src);
+
+        function setSnapshotPhase(job, phase, message) {
+            job.phase = phase;
+            job.message = message;
+        }
 
         function snapshotProgress() {
             const c = snapshotControl();
-            const j = snapshotJob;
+            const j = snapshotWork.job;
             if (c.failed) {
                 if (j && j.id === c.id && j.index === c.index) {
-                    j.phase = 'failed';
-                    j.message = '스냅샷 생성 실패 · 이 응답에서는 다시 생성할 수 없습니다.';
+                    setSnapshotPhase(j, 'failed', '스냅샷 생성 실패 · 이 응답에서는 다시 생성할 수 없습니다.');
                 }
                 return { phase: 'failed', message: '스냅샷 생성 실패 · 이 응답에서는 다시 생성할 수 없습니다.', index: c.index, id: c.id };
             }
             if (!j)
                 return null;
             if (c.id && (c.id !== j.id || c.index !== j.index)) {
-                snapshotJob = null;
+                snapshotWork.job = null;
                 return null;
             }
             if (j.phase === 'generating' || j.phase === 'unconfirmed') {
                 const row = [...(log()?.querySelectorAll(NovelParser.rowSelector) || [])].find(r => r.dataset.key === j.id && Number(r.dataset.index) === j.index);
                 if (snapshotFailure(row)) {
-                    j.phase = 'failed';
-                    j.message = '스냅샷 생성 실패 · 이 응답에서는 다시 생성할 수 없습니다.';
+                    setSnapshotPhase(j, 'failed', '스냅샷 생성 실패 · 이 응답에서는 다시 생성할 수 없습니다.');
                     return { phase: j.phase, message: j.message, index: j.index, id: j.id };
                 }
                 const m = cache.get(j.id);
                 if (mediaKeys(m).some(x => !j.before.includes(x))) {
-                    j.phase = 'complete';
-                    j.message = '스냅샷 생성 완료';
+                    setSnapshotPhase(j, 'complete', '스냅샷 생성 완료');
                 }
                 else {
                     const notice = snapshotNotices().find(t => !j.notices.includes(t) && /정책|가이드라인|안전 기준|policy|guideline|생성.{0,15}(실패|불가|제한|못|오류)|failed to generate|generation failed|피스.{0,10}부족/i.test(t));
                     if (notice) {
-                        j.phase = 'failed';
-                        j.message = notice;
+                        setSnapshotPhase(j, 'failed', notice);
                     }
                     else if (Date.now() - j.started > 120000) {
-                        j.phase = 'unconfirmed';
-                        j.message = '스냅샷 생성 결과 미확인 · 제타 채팅에서 확인하세요.';
+                        setSnapshotPhase(j, 'unconfirmed', '스냅샷 생성 결과 미확인 · 제타 채팅에서 확인하세요.');
                     }
                 }
             }
@@ -290,18 +242,18 @@
 
         function snapshotActionState() {
             const c = snapshotControl();
-            if (c.node !== snapshotTarget?.node || c.index !== snapshotTarget?.index || c.id !== snapshotTarget?.id || c.failed !== snapshotTarget?.failed || c.cost !== snapshotTarget?.cost) {
-                snapshotRevision++;
-                snapshotTarget = c;
+            if (c.node !== snapshotWork.target?.node || c.index !== snapshotWork.target?.index || c.id !== snapshotWork.target?.id || c.failed !== snapshotWork.target?.failed || c.cost !== snapshotWork.target?.cost) {
+                snapshotWork.revision++;
+                snapshotWork.target = c;
             }
             const job = snapshotProgress();
             return {
                 index: c.index,
                 id: c.id,
                 failed: !!c.failed,
-                revision: snapshotRevision,
+                revision: snapshotWork.revision,
                 cost: c.cost,
-                enabled: !c.failed && enabled(c.node) && !sending && !collecting && snapshotDispatched !== snapshotRevision && job?.phase !== 'generating' && !(job?.phase === 'unconfirmed' && job.index === c.index)
+                enabled: !c.failed && enabled(c.node) && !sending && !collecting && snapshotWork.dispatched !== snapshotWork.revision && job?.phase !== 'generating' && !(job?.phase === 'unconfirmed' && job.index === c.index)
             };
         }
 
@@ -312,8 +264,8 @@
             const row = [...(log()?.querySelectorAll(NovelParser.rowSelector) || [])].find(r => Number(r.dataset.index) === c.index);
             if (!row)
                 return { ok: false, error: '스냅샷 대상 메시지를 확인할 수 없습니다.' };
-            snapshotDispatched = state.revision;
-            snapshotJob = {
+            snapshotWork.dispatched = state.revision;
+            snapshotWork.job = {
                 id: row.dataset.key,
                 index: c.index,
                 before: NovelParser.media(row).map(x => x.src),
@@ -322,13 +274,12 @@
                 phase: 'generating',
                 message: '스냅샷 생성 중…'
             };
-            const trackedJob = snapshotJob;
+            const trackedJob = snapshotWork.job;
             const observer = new MutationObserver(() => {
-                if (snapshotJob === trackedJob && snapshotJob.phase === 'generating') {
-                    const notice = snapshotNotices().find(t => !snapshotJob.notices.includes(t) && /정책|가이드라인|안전 기준|policy|guideline|생성.{0,15}(실패|불가|제한|못|오류)|failed to generate|generation failed|피스.{0,10}부족/i.test(t));
+                if (snapshotWork.job === trackedJob && snapshotWork.job.phase === 'generating') {
+                    const notice = snapshotNotices().find(t => !snapshotWork.job.notices.includes(t) && /정책|가이드라인|안전 기준|policy|guideline|생성.{0,15}(실패|불가|제한|못|오류)|failed to generate|generation failed|피스.{0,10}부족/i.test(t));
                     if (notice) {
-                        snapshotJob.phase = 'failed';
-                        snapshotJob.message = notice;
+                        setSnapshotPhase(snapshotWork.job, 'failed', notice);
                         observer.disconnect();
                     }
                 }
@@ -343,49 +294,29 @@
             setTimeout(() => observer.disconnect(), 120000);
             c.node.click();
             await sleep(350);
+            if (detectPiecePurchase())
+                return failPieceRequest();
             return {
                 ok: true,
                 dispatched: true,
-                dialog: [...document.querySelectorAll('[role="dialog"],dialog[open],[role="alertdialog"]')].some(visible) && snapshotJob?.phase !== 'failed',
+                dialog: [...document.querySelectorAll('[role="dialog"],dialog[open],[role="alertdialog"]')].some(visible) && snapshotWork.job?.phase !== 'failed',
                 snapshotJob: snapshotProgress()
             };
         }
 
-        function detectDailyLimit() {
-            const normalize = t => (t || '').replace(/\s+/g, ' ').trim();
-            const visible = e => e.getClientRects().length > 0 && !e.closest('[hidden],[aria-hidden="true"]') && getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).opacity !== '0';
-            return [...document.querySelectorAll('h2')].some(h => normalize(h.textContent) === '아쉽지만 오늘은 여기까지!' && visible(h) && [...h.parentElement.querySelectorAll('p')].some(p => visible(p) && normalize(p.textContent).includes('웹 일일 한도는 매일 오전 9시에 초기화돼요.')));
+        function failPieceRequest() {
+            const message = '피스 충전 창이 열려 요청을 완료하지 못했습니다. 원본 채팅에서 확인하세요.';
+            if (snapshotWork.job && ['generating', 'unconfirmed'].includes(snapshotWork.job.phase)) {
+                setSnapshotPhase(snapshotWork.job, 'failed', message);
+                snapshotWork.dispatched = -1;
+            }
+            answerWork.job = null;
+            answerWork.form = null;
+            if (replyWatch?.phase === 'waiting')
+                replyWatch.phase = 'failed';
+            return { ok: false, pieceRequired: true, error: message, snapshotJob: snapshotProgress(), responseState: responseState() };
         }
 
-        function detectAd() {
-            // The actual Zeta pre-ad upsell sheet; ordinary top banners do not block play.
-            for (const pane of document.querySelectorAll('[data-sentry-component="PassAdNudgeBottomSheetFixedPane"]')) {
-                const button = [...pane.querySelectorAll('button')].find(b => b.textContent.trim() === '그냥 계속 광고 볼게요');
-                if (button && button.getClientRects().length && !button.closest('[hidden],[aria-hidden="true"]') && getComputedStyle(button).visibility !== 'hidden' && getComputedStyle(pane).opacity !== '0')
-                    return true;
-            }
-            const selector = '[role="dialog"],[role="alertdialog"],dialog[open],[aria-modal="true"],[data-testid*="rewarded-ad" i],[data-testid*="advertisement" i],[data-testid*="ad-modal" i],[data-testid*="ad-overlay" i],[data-testid*="ad-dialog" i],[role="alert"],[data-sonner-toast]';
-            for (const e of document.querySelectorAll(selector)) {
-                if (!e.getClientRects().length || e.closest('[hidden],[aria-hidden="true"]') || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).opacity === '0')
-                    continue;
-                const text = (e.innerText || e.textContent || '').trim().slice(0, 1200), label = e.getAttribute('aria-label') || '', test = e.getAttribute('data-testid') || '';
-                if (/rewarded-ad|advertisement|ad-modal|ad-overlay|ad-dialog/i.test(test) || /광고\s*(시청|보기|보고|재생|가\s*끝|를\s*시청|를\s*보)|(?:watch|view|play)\s+(?:an?\s+|the\s+)?(?:rewarded\s+)?ad\b|advertisement|rewarded ad/i.test(text + ' ' + label))
-                    return true;
-            }
-            for (const e of document.querySelectorAll('iframe[title],iframe[aria-label]')) {
-                if (e.closest('[data-sentry-component="GoogleAdBanner"]'))
-                    continue;
-                const label = (e.title || '') + ' ' + (e.getAttribute('aria-label') || '');
-                const r = e.getBoundingClientRect();
-                if (r.width >= 200 && r.height >= 150 && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden],[aria-hidden="true"]') && /광고|advertisement|rewarded ad/i.test(label))
-                    return true;
-            }
-            return false;
-        }
-        // The native cooldown replaces the textarea with a timer. Do not mirror seconds.
-        function detectCooldown() {
-            return [...(dock()?.querySelectorAll('[role="timer"]') || [])].some(e => visible(e) && controlText(e).replace(/\s+/g, ' ').includes('뒤에 다시 대화할 수 있어요'));
-        }
         const normalized = t => (t || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
         const storyText = m => normalized((m.blocks || []).map(b => b.text).join(' '));
 
@@ -522,114 +453,34 @@
             return null;
         }
         // Native answer actions: only the latest response, never historical rows.
-        const answerLabels = {
-            report: 'Report message',
-            edit: 'Edit message',
-            ai: 'Regenerate with a request',
-            previous: 'Previous answer',
-            next: 'Regenerate answers'
-        };
-        let answerTarget = null, answerRevision = 0, answerForm = null, answerJob = null;
+        const answerWork = { target: null, revision: 0, form: null, job: null };
         const answerSignature = m => JSON.stringify(m && [m.id, m.blocks, m.images, m.statusFields]);
-
-        function latestAnswer() {
-            const area = log();
-            if (!area || Math.abs(area.scrollTop) >= 3 || collecting)
-                return null;
-            const row = [...area.querySelectorAll(NovelParser.rowSelector)].sort((a, b) => Number(b.dataset.index) - Number(a.dataset.index))[0];
-            if (!row || row.querySelector('.bg-bubble-user') || /^pending-user/.test(row.dataset.key))
-                return null;
-            const index = Number(row.dataset.index);
-            if ([...cache.values()].some(m => m.index > index))
-                return null;
-            const nodes = {};
-            for (const [k, label] of Object.entries(answerLabels)) {
-                const selector = k === 'next' ? 'button[aria-label="Next answer"],button[aria-label="Regenerate answers"]' : `button[aria-label="${label}"]`;
-                const found = [...row.querySelectorAll(selector)].filter(e => visible(e) && (!e.closest('.swiper-slide') || e.closest('.swiper-slide').classList.contains('swiper-slide-active')));
-                if (found.length === 1)
-                    nodes[k] = found[0];
-            }
-            if (!Object.keys(nodes).length)
-                return null;
-            const next = nodes.next;
-            // A visible Previous answer control identifies candidate navigation even
-            // when disabled at the oldest answer. Availability is tracked separately.
-            const arrow = next?.getAttribute('aria-label') === 'Next answer' || !!nodes.previous || !!next?.querySelector('path[d^="M6.59896 12.6668L11.2656"]');
-            return {
-                row,
-                index,
-                id: row.dataset.key,
-                nodes,
-                arrow
-            };
-        }
 
         function answerState() {
             const c = latestAnswer();
-            const old = answerTarget;
+            const old = answerWork.target;
             if (c?.row !== old?.row || c?.id !== old?.id || c?.arrow !== old?.arrow || Object.keys(answerLabels).some(k => c?.nodes[k] !== old?.nodes[k] || enabled(c?.nodes[k]) !== old?.enabled?.[k]) || answerSignature(cache.get(c?.id)) !== old?.signature) {
-                answerRevision++;
+                answerWork.revision++;
             }
             const available = Object.fromEntries(Object.keys(answerLabels).map(k => [k, enabled(c?.nodes[k])]));
-            answerTarget = c ? { ...c, enabled: available, signature: answerSignature(cache.get(c.id)) } : null;
+            answerWork.target = c ? { ...c, enabled: available, signature: answerSignature(cache.get(c.id)) } : null;
             return c ? {
                 id: c.id,
                 index: c.index,
-                revision: answerRevision,
+                revision: answerWork.revision,
                 arrow: c.arrow,
                 available
             } : null;
         }
-        // Verified AI edit popup: title, request input and actual cost button.
-        const aiPopupPanels = () => [...document.querySelectorAll('h5')].filter(h => visible(h) && controlText(h) === '어떻게 고쳐드릴까요?').map(h => h.parentElement).filter(p => p && p.querySelector('label input[autocomplete="off"]') && [...p.querySelectorAll('button')].some(b => controlText(b) === '취소'));
-        const nativeDialogs = () => [...new Set([...document.querySelectorAll('[role="dialog"],[role="alertdialog"],dialog[open],[aria-modal="true"]'), ...aiPopupPanels()])].filter(visible);
-        const nativeInputs = () => [...document.querySelectorAll('textarea[name="message"],label input[autocomplete="off"]')].filter(visible);
-        const inputText = e => e.value;
-        const inputMax = e => e.maxLength > 0 ? e.maxLength : 5000;
-
-        function findAnswerForm(kind, before) {
-            // Direct edit reuses the composer dock; the auxiliary asterisk input is not an editor.
-            if (kind === 'edit') {
-                const scope = dock();
-                if (!scope)
-                    return null;
-                const inputs = [...scope.querySelectorAll('textarea[name="message"]')].filter(visible);
-                const submit = [...scope.querySelectorAll('button[aria-label="Save edit"]')].filter(visible);
-                const cancel = [...scope.querySelectorAll('button[aria-label="Cancel editing"]')].filter(visible);
-                if (inputs.length !== 1 || !inputText(inputs[0])?.trim() || submit.length !== 1 || cancel.length !== 1)
-                    return null;
-                return { kind, input: inputs[0], submit: submit[0], cancel: cancel[0], scope, dialog: null };
-            }
-            // AI edit has a distinct popup with a variable price, not a generic confirmation dialog.
-            const matches = [];
-            for (const dialog of aiPopupPanels().filter(visible)) {
-                const inputs = [...dialog.querySelectorAll('label input[autocomplete="off"]')].filter(visible);
-                const buttons = [...dialog.querySelectorAll('button')].filter(visible);
-                const submit = buttons.filter(e => /^수정\s*·\s*[\d,]+\s*피스$/.test(controlText(e)));
-                const cancel = buttons.filter(e => controlText(e) === '취소');
-                if (inputs.length !== 1 || submit.length !== 1 || cancel.length !== 1)
-                    continue;
-                const input = inputs[0];
-                if (before.has(input) && inputText(input) === before.get(input))
-                    continue;
-                matches.push({ kind, input, submit: submit[0], cancel: cancel[0], scope: dialog, dialog });
-            }
-            return matches.length === 1 ? matches[0] : null;
-        }
-
-        function formLive(f) {
-            return f && visible(f.input) && visible(f.submit) && visible(f.cancel);
-        }
-        const activeSlide = c => c?.row.querySelector('.swiper-slide-active') || null;
 
         function answerProgress(data) {
-            if (answerForm && !formLive(answerForm))
-                answerForm = null;
-            const j = answerJob;
+            if (answerWork.form && !formLive(answerWork.form))
+                answerWork.form = null;
+            const j = answerWork.job;
             if (!j)
                 return null;
             if (data.some(m => m.index > j.index && m.isUser)) {
-                answerJob = null;
+                answerWork.job = null;
                 return null;
             }
             const c = latestAnswer(), m = data.find(m => m.index === j.index && m.type === 'text');
@@ -643,7 +494,7 @@
                 return { phase: 'native', message: '원본 채팅에서 답변 변경 관련 팝업을 확인하세요.' };
             if (c && c.index === j.index && m && m.blocks?.length && navigationReady && !nativeDialogs().length &&
                 (answerSignature(m) !== j.before || j.sawBusy || activeSlide(c) !== j.slide)) {
-                answerJob = null;
+                answerWork.job = null;
                 return null;
             }
             if (Date.now() - j.started > 60000)
@@ -652,7 +503,7 @@
         }
 
         function startAnswerJob(origin) {
-            answerJob = {
+            answerWork.job = {
                 index: origin.index,
                 before: answerSignature(cache.get(origin.id)),
                 slide: activeSlide(origin),
@@ -663,11 +514,11 @@
         }
 
         function answerBlocked() {
-            return !!answerForm || !!answerJob;
+            return !!answerWork.form || !!answerWork.job;
         }
 
         function answerGuard() {
-            if (sending || collecting || answerBlocked() || snapshotJob?.phase === 'generating')
+            if (sending || collecting || answerBlocked() || snapshotWork.job?.phase === 'generating')
                 return { ok: false, error: '다른 작업이 진행 중입니다.' };
             if (detectDailyLimit())
                 return { ok: false, dailyLimit: true, error: '웹 일일 대화 한도에 도달했습니다.' };
@@ -680,7 +531,7 @@
             const blocked = answerGuard();
             if (blocked)
                 return blocked;
-            const state = answerState(), c = answerTarget, k = choice?.kind;
+            const state = answerState(), c = answerWork.target, k = choice?.kind;
             if (!state || !Object.hasOwn(answerLabels, k) || choice.revision !== state.revision || choice.id !== state.id || !enabled(c.nodes[k]))
                 return { ok: false, error: '마지막 답변의 버튼이 변경되었거나 사용할 수 없습니다.' };
             if (nativeDialogs().length)
@@ -695,12 +546,14 @@
                     c.nodes[k].click();
                 }
                 catch (e) {
-                    answerJob = null;
+                    answerWork.job = null;
                     throw e;
                 }
                 await sleep(350);
+                if (detectPiecePurchase())
+                    return failPieceRequest();
                 if (nativeDialogs().length) {
-                    answerJob = null;
+                    answerWork.job = null;
                     return { ok: true, native: true };
                 }
                 return { ok: true };
@@ -710,13 +563,15 @@
             let f = null;
             for (let i = 0; i < 20 && !f; i++) {
                 await sleep(100);
+                if (detectPiecePurchase())
+                    return failPieceRequest();
                 f = findAnswerForm(k, before);
             }
             if (!f)
                 return { ok: true, native: true };
             // Unknown native layout: no guessed submission.
             const label = controlText(f.submit) || f.submit.getAttribute('aria-label');
-            answerForm = { ...f, origin: c, token: ++answerRevision, label };
+            answerWork.form = { ...f, origin: c, token: ++answerWork.revision, label };
             // Mirror only the title, description and actual button label, not animated examples.
             const title = k === 'ai' && f.dialog ? controlText(f.dialog.querySelector('h5,h4,h3,h2') || f.submit) : '';
             const description = k === 'ai' && f.dialog ? f.dialog.querySelector('p') : null;
@@ -724,7 +579,7 @@
                 ok: true,
                 form: {
                     kind: k,
-                    token: answerForm.token,
+                    token: answerWork.form.token,
                     text: inputText(f.input) || '',
                     maxLength: inputMax(f.input),
                     label,
@@ -735,14 +590,14 @@
         }
 
         async function finishAnswer(action, choice, text) {
-            const f = answerForm;
+            const f = answerWork.form;
             if (!f || choice?.token !== f.token || !formLive(f))
                 return { ok: false, native: true, error: '원본 수정 화면을 확인하세요.' };
             if (action === 'answerCancel') {
                 if (!enabled(f.cancel))
                     return { ok: false, native: true, error: '원본 채팅에서 취소하세요.' };
                 f.cancel.click();
-                answerForm = null;
+                answerWork.form = null;
                 return { ok: true };
             }
             if (detectDailyLimit() || detectAd() || detectCooldown())
@@ -764,23 +619,29 @@
                 f.submit.click();
             }
             catch (e) {
-                answerJob = null;
+                answerWork.job = null;
                 throw e;
             }
-            answerForm = null;
+            answerWork.form = null;
             await sleep(350);
+            if (detectPiecePurchase())
+                return failPieceRequest();
             if (nativeDialogs().length || formLive(f)) {
-                answerJob = null;
+                answerWork.job = null;
                 return { ok: true, native: true };
             }
             return { ok: true };
         }
 
-        function bridgeSnapshot() {
+        function bridgeSnapshot(parentPiecePurchase = false) {
+            const pieceRequired = parentPiecePurchase || detectPiecePurchase();
+            if (pieceRequired)
+                failPieceRequest();
             if (!log())
                 return {
                     ok: false,
                     error: '채팅 목록 준비 중',
+                    pieceRequired,
                     cooldown: detectCooldown(),
                     responseState: responseState(),
                     dailyLimit: detectDailyLimit(),
@@ -792,6 +653,7 @@
             const el = box();
             const maxCached = Math.max(-1, ...[...cache.values()].map(m => m.index));
             const choices = choicesSnapshot();
+            const choiceReady = choices.recognized && (choices.options.some(o => o.enabled) || choices.direct);
             // At the live edge, use only the newest response, not historical status rows.
             // While generating, retain the previous state until the response settles.
             const newest = data.at(-1);
@@ -807,6 +669,7 @@
             }
             return {
                 ok: true,
+                pieceRequired,
                 cooldown: detectCooldown(),
                 responseState: responseState(),
                 dailyLimit: detectDailyLimit(),
@@ -816,18 +679,16 @@
                 ready: composerReady() && !collecting && !sending,
                 answerControl: answerState(),
                 answerJob: answerProgressState,
-                answerForm: answerForm ? { token: answerForm.token, kind: answerForm.kind } : null,
+                answerForm: answerWork.form ? { token: answerWork.form.token, kind: answerWork.form.kind } : null,
                 draft: el?.value || '',
                 maxLength: el?.maxLength > 0 ? el.maxLength : 5000,
                 snapshotControl: snapshotActionState(),
                 snapshotJob: snapshotProgress(),
                 historyComplete,
                 collecting,
-                width: innerWidth,
-                height: innerHeight,
                 choices,
                 statusFields: currentStatus,
-                pending: !composerReady() && !!log()?.querySelector('[data-key^="local-reply"], [data-key^="pending-user"]')
+                pending: !composerReady() && !choiceReady && !!log()?.querySelector('[data-key^="local-reply"], [data-key^="pending-user"]')
             };
         }
 
@@ -886,11 +747,15 @@
             }
             if (msg.action === 'snapshot') {
                 try {
-                    reply(bridgeSnapshot());
+                    reply(bridgeSnapshot(msg.choice?.piecePurchase === true));
                 }
                 catch (e) {
                     reply({ ok: false, error: '채팅 DOM 준비 중: ' + e.message });
                 }
+                return;
+            }
+            if (detectPiecePurchase()) {
+                reply(failPieceRequest());
                 return;
             }
             if (['choose', 'direct', 'createSnapshot', 'send'].includes(msg.action) && detectDailyLimit()) {
